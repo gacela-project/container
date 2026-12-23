@@ -65,7 +65,8 @@ first was built by reflection in this process, the second came off disk and may
 be describing a constructor that has since changed.
 
 `classes()` says what the cache holds, which is how a build asserts the sharing
-is happening at all. `count()` says how many of those plans `writeTo()` can save.
+is happening at all. `count()` says how many of those plans `writeTo()` can save;
+the ones the cache was created with always count.
 
 ### Carry it to the next process
 
