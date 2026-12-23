@@ -100,10 +100,10 @@ final class PlanCache
     }
 
     /**
-     * How many plans writeTo() can save. A class with an object default is left
-     * out: every process plans it again, so counting it would make a caller that
-     * writes when this grows write on every request. Plans the cache was created
-     * with always count.
+     * How many classes have been planned so far. One with an object default is
+     * left out: writeTo() never saves it and every process plans it again, so
+     * counting it would make a caller that writes when this grows write on every
+     * request. Plans the cache was created with always count.
      */
     public function count(): int
     {
