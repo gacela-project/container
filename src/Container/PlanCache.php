@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Gacela\Container;
 
 use Gacela\Container\Exception\ContainerException;
+use Throwable;
 
 use function array_keys;
+use function array_slice;
 use function count;
 use function time;
 
@@ -55,6 +57,8 @@ final class PlanCache
 
     private readonly int $createdAt;
 
+    private readonly int $seeded;
+
     /**
      * @param CompiledPlans $compiledPlans seeds the cache from a compiled cache
      *   file, so several containers share one read of it instead of one each
@@ -63,6 +67,7 @@ final class PlanCache
     {
         $this->registry = new PlanRegistry($compiledPlans);
         $this->createdAt = time();
+        $this->seeded = count($compiledPlans);
     }
 
     /**
@@ -72,15 +77,15 @@ final class PlanCache
      * Entries whose class changed since are dropped, as loadCompiledCache()
      * drops them; pass the $buildStamp used at write time to trust the whole
      * file on one comparison instead. A plan cache only saves reflection, so a
-     * file that is missing, unreadable or from another container version gives
-     * an empty cache rather than an error: the first request of a deploy, or
-     * one after an upgrade, plans by reflection and can write the file again.
+     * file that cannot be read, including corrupt PHP or an old object export,
+     * gives an empty cache rather than an error: the first request of a deploy
+     * or one after an upgrade plans by reflection and can write the file again.
      */
     public static function fromFile(string $file, ?string $buildStamp = null): self
     {
         try {
             return new self(CompiledCacheWriter::read($file, $buildStamp));
-        } catch (ContainerException) {
+        } catch (Throwable) {
             return new self();
         }
     }
@@ -105,12 +110,23 @@ final class PlanCache
     }
 
     /**
-     * How many classes have been planned so far — the number of times
-     * reflection did *not* have to run again.
+     * How many plans writeTo() can save. A class with an object default is left
+     * out: every process plans it again, so counting it would make a caller that
+     * writes when this grows write on every request. Plans the cache was created
+     * with always count.
      */
     public function count(): int
     {
-        return count($this->registry->plans);
+        $count = $this->seeded;
+
+        // Plans are only ever appended, so the seeded ones need no second look.
+        foreach (array_slice($this->registry->plans, $this->seeded) as $plan) {
+            if (CompiledCacheWriter::isExportable($plan)) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /**
