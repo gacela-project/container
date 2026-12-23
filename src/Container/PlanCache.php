@@ -8,6 +8,7 @@ use Gacela\Container\Exception\ContainerException;
 use Throwable;
 
 use function array_keys;
+use function array_slice;
 use function count;
 use function time;
 
@@ -56,6 +57,8 @@ final class PlanCache
 
     private readonly int $createdAt;
 
+    private readonly int $seeded;
+
     /**
      * @param CompiledPlans $compiledPlans seeds the cache from a compiled cache
      *   file, so several containers share one read of it instead of one each
@@ -64,6 +67,7 @@ final class PlanCache
     {
         $this->registry = new PlanRegistry($compiledPlans);
         $this->createdAt = time();
+        $this->seeded = count($compiledPlans);
     }
 
     /**
@@ -106,12 +110,22 @@ final class PlanCache
     }
 
     /**
-     * How many classes have been planned so far — the number of times
-     * reflection did *not* have to run again.
+     * How many plans writeTo() can save. A class with an object default is left
+     * out: every process plans it again, so counting it would make a caller that
+     * writes when this grows write on every request.
      */
     public function count(): int
     {
-        return count($this->registry->plans);
+        $count = $this->seeded;
+
+        // Plans are only ever appended, so the seeded ones need no second look.
+        foreach (array_slice($this->registry->plans, $this->seeded) as $plan) {
+            if (CompiledCacheWriter::isExportable($plan)) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /**

@@ -197,7 +197,11 @@ final class CompiledCacheWriter
             . "\n    ],\n];\n";
     }
 
-    private static function isExportable(mixed $value): bool
+    /**
+     * Whether a plan can be written: an object would be exported as a
+     * __set_state() call, which most classes do not have.
+     */
+    public static function isExportable(mixed $value): bool
     {
         if (is_object($value)) {
             return $value instanceof UnitEnum;

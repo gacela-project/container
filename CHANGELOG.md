@@ -14,8 +14,9 @@ Versioning: [Semantic Versioning](https://semver.org/) from 1.0.0 — see the
 
 ### Fixed
 
-- A class whose constructor or `#[Inject]` method has an object as a default, such as `Money $price = new Money(5)`, is left out of a plan cache. It was written as `Money::__set_state(...)`, so every process that read the file stopped with `Call to undefined method Money::__set_state()`. Gacela 2.8 and 2.9 write this file when their file cache is on: the first request worked and every later one failed, `cache:clear` included. Enum, scalar and array defaults are still cached
-- `PlanCache::fromFile()` gives an empty cache after any read failure, such as a damaged file or one that 2.3.0 wrote with an object default. An application that already fails works again after the update, with no file to delete by hand
+- A class whose constructor or `#[Inject]` method has an object as a default, such as `Money $price = new Money(5)`, is left out of a plan cache. It was written as `Money::__set_state(...)`, so every process that read the file stopped with `Call to undefined method Money::__set_state()`. Gacela 2.8 and 2.9 write this file when their file cache is on: the first request worked and every later one failed, `cache:clear` included. Every process now reads such a class by reflection, also when the default has a `__set_state()` method. Enum, scalar and array defaults are still cached
+- `PlanCache::fromFile()` gives an empty cache after any read failure, such as a damaged file or one that 2.3.0 wrote with an object default. An application that already fails works again after the update, with no file to delete by hand. A file that `writeCompiledCache()` or the command line wrote with an object default still has to be generated again
+- `PlanCache::count()` leaves out the classes that `writeTo()` cannot save, so code that writes the file when the count grows does not write it on every request
 
 ## [2.3.0](https://github.com/gacela-project/container/compare/2.2.0...2.3.0) - 2026-10-04
 
