@@ -90,6 +90,23 @@ final class UnexportablePlanDefaultsTest extends TestCase
         self::assertSame(CacheUnitDefault::Automatic, $service->methodValue);
     }
 
+    public function test_a_plan_that_cannot_be_saved_does_not_count(): void
+    {
+        $first = new PlanCache();
+        $container = new Container([], [], [], $first);
+        $container->get(Person::class);
+        $container->get(ObjectConstructorCacheDefault::class);
+        self::assertSame(1, $first->count());
+        self::assertSame([Person::class, ObjectConstructorCacheDefault::class], $first->classes());
+        $first->writeTo($this->file, 'build-1');
+
+        $next = PlanCache::fromFile($this->file, 'build-1');
+        self::assertSame(1, $next->count());
+
+        (new Container([], [], [], $next))->get(ObjectConstructorCacheDefault::class);
+        self::assertSame(1, $next->count());
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
