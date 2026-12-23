@@ -45,6 +45,7 @@
         "symfony/yaml": "^6.4 || ^7.0"
     },
     "suggest": {
+        "ext-tokenizer": "Needed by ClassSource::fromDirectory() to find the classes of a directory",
         "symfony/yaml": "To load container definitions from .yaml/.yml files with loadFile(); not required — parse it yourself and use load()"
     },
     "autoload": {
