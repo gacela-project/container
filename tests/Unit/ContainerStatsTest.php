@@ -145,4 +145,21 @@ final class ContainerStatsTest extends TestCase
         $stats3 = $container->getStats();
         self::assertSame(0, $stats3['registered_services']);
     }
+
+    /**
+     * PHP keeps such an id as an integer key.
+     */
+    public function test_a_numeric_string_is_an_id_like_any_other(): void
+    {
+        $container = new Container();
+        $container->set('404', static fn (): string => 'page');
+        $container->get('404');
+        $scope = $container->createScope();
+        $scope->set('500', 'error');
+
+        self::assertSame(['404'], $container->getRegisteredServices());
+        self::assertSame(['404', '500'], $scope->getRegisteredServices());
+        self::assertSame(1, $container->stats()->frozenServices);
+        self::assertSame(2, $scope->getStats()['registered_services']);
+    }
 }
