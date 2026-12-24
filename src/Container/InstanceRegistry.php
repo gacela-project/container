@@ -155,7 +155,8 @@ final class InstanceRegistry
      */
     public function getAll(): array
     {
-        return array_keys($this->instances);
+        // PHP turns a key such as '404' into an integer.
+        return array_map(strval(...), array_keys($this->instances));
     }
 
     /**

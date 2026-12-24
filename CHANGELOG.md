@@ -10,6 +10,10 @@ Versioning: [Semantic Versioning](https://semver.org/) from 1.0.0 — see the
 
 ## Unreleased
 
+### Fixed
+
+- `stats()` and `getStats()` work when an id is a numeric string, such as `'404'`. They stopped with a `TypeError`, and `getRegisteredServices()` returned that id as an integer
+
 ## [2.3.1](https://github.com/gacela-project/container/compare/2.3.0...2.3.1) - 2026-12-23
 
 ### Fixed
