@@ -11,6 +11,7 @@ use Throwable;
 use function array_keys;
 use function array_slice;
 use function count;
+use function is_file;
 
 /**
  * One constructor-plan cache, shared by containers that are not related.
@@ -108,8 +109,9 @@ final class PlanCache
 
     /**
      * How many classes have been planned so far, without the ones writeTo()
-     * never saves: a class with an object default, and any user class in a cache
-     * that came from fromFile() without a build stamp. Every process plans those
+     * never saves: a class with an object default, one without a source file, and
+     * any user class in a cache that came from fromFile() without a build stamp.
+     * Every process plans those
      * again, so counting them would make a caller that writes when this grows
      * write on every request. Plans the cache was created with always count.
      */
@@ -119,9 +121,7 @@ final class PlanCache
 
         // Plans are only ever appended, so the seeded ones need no second look.
         foreach (array_slice($this->registry->plans, $this->seeded) as $class => $plan) {
-            if (($this->savesUserClasses || (new ReflectionClass($class))->isInternal())
-                && CompiledCacheWriter::isExportable($plan)
-            ) {
+            if ($this->saves($class) && CompiledCacheWriter::isExportable($plan)) {
                 ++$count;
             }
         }
@@ -147,5 +147,15 @@ final class PlanCache
     public function registry(): PlanRegistry
     {
         return $this->registry;
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function saves(string $class): bool
+    {
+        $reflection = new ReflectionClass($class);
+
+        return $reflection->isInternal() || ($this->savesUserClasses && is_file((string) $reflection->getFileName()));
     }
 }

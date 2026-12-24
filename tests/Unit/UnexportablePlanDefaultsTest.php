@@ -108,6 +108,22 @@ final class UnexportablePlanDefaultsTest extends TestCase
         self::assertSame(1, $next->count());
     }
 
+    public function test_a_class_without_a_source_file_does_not_count(): void
+    {
+        $class = 'WithoutSourceFile' . bin2hex(random_bytes(4));
+        eval("final class {$class} {}");
+
+        $plans = PlanCache::fromFile($this->file, 'build-1');
+        $container = new Container([], [], [], $plans);
+        $container->get($class);
+        $container->get(Person::class);
+
+        self::assertSame(1, $plans->count());
+
+        $plans->writeTo($this->file, 'build-1');
+        self::assertSame([Person::class], PlanCache::fromFile($this->file, 'build-1')->classes());
+    }
+
     #[TestWith([null])]
     #[TestWith([''])]
     public function test_a_user_class_does_not_count_without_a_build_stamp(?string $buildStamp): void
