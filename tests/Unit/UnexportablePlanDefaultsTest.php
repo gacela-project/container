@@ -10,6 +10,7 @@ use Gacela\Container\Container;
 use Gacela\Container\PlanCache;
 use GacelaTest\Fake\Person;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -105,6 +106,38 @@ final class UnexportablePlanDefaultsTest extends TestCase
 
         (new Container([], [], [], $next))->get(ObjectConstructorCacheDefault::class);
         self::assertSame(1, $next->count());
+    }
+
+    public function test_a_class_without_a_source_file_does_not_count(): void
+    {
+        $class = 'WithoutSourceFile' . bin2hex(random_bytes(4));
+        eval("final class {$class} {}");
+
+        $plans = PlanCache::fromFile($this->file, 'build-1');
+        $container = new Container([], [], [], $plans);
+        $container->get($class);
+        $container->get(Person::class);
+
+        self::assertSame(1, $plans->count());
+
+        $plans->writeTo($this->file, 'build-1');
+        self::assertSame([Person::class], PlanCache::fromFile($this->file, 'build-1')->classes());
+    }
+
+    #[TestWith([null])]
+    #[TestWith([''])]
+    public function test_a_user_class_does_not_count_without_a_build_stamp(?string $buildStamp): void
+    {
+        $plans = PlanCache::fromFile($this->file, $buildStamp);
+        $container = new Container([], [], [], $plans);
+        $container->get(Person::class);
+        $container->get(ArrayObject::class);
+
+        self::assertSame([Person::class, ArrayObject::class], $plans->classes());
+        self::assertSame(1, $plans->count());
+
+        $plans->writeTo($this->file, $buildStamp);
+        self::assertSame([ArrayObject::class], PlanCache::fromFile($this->file, $buildStamp)->classes());
     }
 
     /**

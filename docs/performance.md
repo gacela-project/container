@@ -65,9 +65,9 @@ first was built by reflection in this process, the second came off disk and may
 be describing a constructor that has since changed.
 
 `classes()` says what the cache holds, which is how a build asserts the sharing
-is happening at all. `count()` leaves out a class whose defaults hold an object,
-because `writeTo()` cannot save it; the plans the cache was created with always
-count.
+is happening at all. `count()` leaves out what `writeTo()` cannot save: a class
+whose defaults hold an object, one without a source file and, in a cache from
+`fromFile()` without a build stamp, every user class. The plans the cache was created with always count.
 
 ### Carry it to the next process
 

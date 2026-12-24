@@ -20,6 +20,7 @@ Versioning: [Semantic Versioning](https://semver.org/) from 1.0.0 — see the
 
 ### Fixed
 
+- `PlanCache::count()` leaves out user classes in a cache that `fromFile()` read without a build stamp, since `writeTo()` does not save them. Code that writes the file when the count grows wrote it again on every request
 - **Numeric ids:** `stats()` and `getStats()` work when an id is a numeric string, such as `'404'`. They stopped with a `TypeError`, and `getRegisteredServices()` returned that id as an integer.
 - **Compilation inputs and reports:** normalize leading namespace separators, deduplicate equivalent names, refuse missing requested classes and exclude unrelated warmed plans. `wasCompiled()` checks the compiled set. See [class sources](docs/performance.md#finding-the-classes-to-compile) and [reports](docs/performance.md#asking-why).
 - **Generated factories:** shared dependency graphs no longer produce exponential source growth; objects remain transient. Consumers with contextual constructor bindings stay runtime-resolved (`ContextualBinding`). See [generated code](docs/performance.md#generated-constructor-code).

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Gacela\Container;
 
 use Gacela\Container\Exception\ContainerException;
+use ReflectionClass;
 use Throwable;
 
 use function array_keys;
 use function array_slice;
 use function count;
+use function is_file;
 
 /**
  * One constructor-plan cache, shared by containers that are not related.
@@ -56,6 +58,8 @@ final class PlanCache
 
     private readonly int $seeded;
 
+    private bool $savesUserClasses = true;
+
     /**
      * @param CompiledPlans $compiledPlans seeds the cache from a compiled cache
      *   file, so several containers share one read of it instead of one each
@@ -80,10 +84,14 @@ final class PlanCache
     public static function fromFile(string $file, ?string $buildStamp = null): self
     {
         try {
-            return new self(CompiledCacheWriter::read($file, $buildStamp));
+            $cache = new self(CompiledCacheWriter::read($file, $buildStamp));
         } catch (Throwable) {
-            return new self();
+            $cache = new self();
         }
+
+        $cache->savesUserClasses = $buildStamp !== null && $buildStamp !== '';
+
+        return $cache;
     }
 
     /**
@@ -100,18 +108,20 @@ final class PlanCache
     }
 
     /**
-     * How many classes have been planned so far. One with an object default is
-     * left out: writeTo() never saves it and every process plans it again, so
-     * counting it would make a caller that writes when this grows write on every
-     * request. Plans the cache was created with always count.
+     * How many classes have been planned so far, without the ones writeTo()
+     * never saves: a class with an object default, one without a source file, and
+     * any user class in a cache that came from fromFile() without a build stamp.
+     * Every process plans those
+     * again, so counting them would make a caller that writes when this grows
+     * write on every request. Plans the cache was created with always count.
      */
     public function count(): int
     {
         $count = $this->seeded;
 
         // Plans are only ever appended, so the seeded ones need no second look.
-        foreach (array_slice($this->registry->plans, $this->seeded) as $plan) {
-            if (CompiledCacheWriter::isExportable($plan)) {
+        foreach (array_slice($this->registry->plans, $this->seeded) as $class => $plan) {
+            if ($this->saves($class) && CompiledCacheWriter::isExportable($plan)) {
                 ++$count;
             }
         }
@@ -137,5 +147,15 @@ final class PlanCache
     public function registry(): PlanRegistry
     {
         return $this->registry;
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function saves(string $class): bool
+    {
+        $reflection = new ReflectionClass($class);
+
+        return $reflection->isInternal() || ($this->savesUserClasses && is_file((string) $reflection->getFileName()));
     }
 }
