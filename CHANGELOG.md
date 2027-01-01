@@ -10,6 +10,8 @@ Versioning: [Semantic Versioning](https://semver.org/) from 1.0.0 — see the
 
 ## Unreleased
 
+## [2.3.3](https://github.com/gacela-project/container/compare/2.3.2...2.3.3) - 2027-01-01
+
 ### Fixed
 
 - A service with `__invoke()`, or a closure, that a definition passed to `set()` returned is the same on every `get()`. From the second read on, the container called it and returned the result instead
