@@ -91,7 +91,11 @@ final class InstanceRegistry
         // through the cache, hence the declaration below; the class
         // declaring __invoke is what makes the invocation safe, and a class
         // cannot stop declaring it within a process.
+        //
+        // A definition is kept once it has run, so what is stored then is the
+        // service itself, and an __invoke on it belongs to whoever asked for it.
         if (!is_object($instance)
+            || isset($this->definitions[$id])
             || $factoryManager->isProtected($instance)
             || !(self::$invokable[$instance::class] ??= method_exists($instance, '__invoke'))
         ) {
@@ -144,6 +148,14 @@ final class InstanceRegistry
         unset($this->definitions[$id]);
 
         return true;
+    }
+
+    /**
+     * Whether what is stored is what a definition returned, and not the definition.
+     */
+    public function isResolved(string $id): bool
+    {
+        return isset($this->definitions[$id]);
     }
 
     public function isFrozen(string $id): bool
