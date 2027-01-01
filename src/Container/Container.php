@@ -1586,7 +1586,9 @@ final class Container implements FullContainerInterface, ArrayAccess
             $instance = $this->instanceRegistry->getRaw($id);
 
             return is_object($instance)
-                && ($this->factoryManager->isProtected($instance) || !method_exists($instance, '__invoke'));
+                && ($this->instanceRegistry->isResolved($id)
+                    || $this->factoryManager->isProtected($instance)
+                    || !method_exists($instance, '__invoke'));
         }
 
         if ($this->parent !== null && !$this->ownsLocally($id) && $this->parent->provides($id)) {
